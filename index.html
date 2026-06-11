@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PDF Audio Reader</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            /* Градієнт від білого до сірого з лівого верхнього в правий нижній кут */
+            background: linear-gradient(135deg, #ffffff, #d3d3d3);
+            color: #333;
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .card {
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            margin-top: 40px;
+        }
+        .control-group {
+            margin-bottom: 20px;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 8px;
+        }
+        input[type="range"] {
+            width: 100%;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-right: 10px;
+            transition: background 0.2s;
+        }
+        #playBtn {
+            background-color: #2e7d32;
+            color: white;
+        }
+        #playBtn:hover {
+            background-color: #1b5e20;
+        }
+        #stopBtn {
+            background-color: #c62828;
+            color: white;
+        }
+        #stopBtn:hover {
+            background-color: #b71c1c;
+        }
+        textarea {
+            width: 100%;
+            height: 220px; /* Збільшено розмір для 5 речень */
+            margin-top: 15px;
+            padding: 12px;
+            font-size: 16px;
+            line-height: 1.5;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            resize: none;
+            box-sizing: border-box;
+            background-color: #f9f9f9;
+            font-family: inherit;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2 id="uiTitle">PDF Audio Reader</h2>
+        
+        <div class="control-group">
+            <label id="uiUploadLabel">1. Upload PDF instruction:</label>
+            <input type="file" id="pdfFile" accept="application/pdf">
+        </div>
+
+        <div class="control-group">
+            <label id="uiPauseLabel">2. Pause after period: <span id="pauseValue">2.0</span> <span class="unit">sec</span></label>
+            <input type="range" id="pause" min="0" max="10" step="0.5" value="2.0">
+        </div>
+
+        <div class="control-group">
+            <button id="playBtn">▶ Start Reading</button>
+            <button id="stopBtn">■ Stop</button>
+        </div>
+
+        <label id="uiDisplayLabel">Text view (Current + next 4 sentences):</label>
+        <textarea id="textDisplay" readonly placeholder="Text will appear here..."></textarea>
+    </div>
+
+    <script>
+        // Локалізація (Англійська та Українська)
+        const translations = {
+            en: {
+                title: "PDF Audio Reader",
+                uploadLabel: "1. Upload PDF instruction:",
+                pauseLabel: "2. Pause after period:",
+                unit: "sec",
+                btnPlay: "▶ Start Reading",
+                btnStop: "■ Stop",
+                displayLabel: "Text view (Current + next 4 sentences):",
+                placeholder: "Text will appear here...",
+                loading: "Loading and processing PDF... Please wait.",
+                loaded: "File loaded. Found {n} sentences. Click 'Start Reading'.",
+                error: "Error reading PDF file.",
+                done: "Reading completed!",
+                alertFile: "Please upload a PDF file first."
+            },
+            uk: {
+                title: "Голосова читалка інструкцій",
+                uploadLabel: "1. Завантажте PDF-інструкцію:",
+                pauseLabel: "2. Пауза після крапки:",
+                unit: "сек",
+                btnPlay: "▶ Почати читання",
+                btnStop: "■ Зупинити",
+                displayLabel: "Вікно тексту (Поточне + наступні 4 речення):",
+                placeholder: "Тут відображатиметься текст...",
+                loading: "Завантаження та обробка PDF... Зачекайте.",
+                loaded: "Файл завантажено. Знайдено {n} речень. Натисніть 'Почати читання'.",
+                error: "Помилка читання PDF файлу.",
+                done: "Читання завершено!",
+                alertFile: "Будь ласка, спершу виберіть PDF-файл."
+            }
+        };
+
+        // Визначення мови браузера (якщо не українська — буде англійська за замовчуванням)
+        const userLang = navigator.language.startsWith('uk') ? 'uk' : 'en';
+        const t = translations[userLang];
+
+        // Ініціалізація інтерфейсу мовою користувача
+        document.getElementById('uiTitle').innerText = t.title;
+        document.getElementById('uiUploadLabel').innerText = t.uploadLabel;
+        document.getElementById('playBtn').innerText = t.btnPlay;
+        document.getElementById('stopBtn').innerText = t.btnStop;
+        document.getElementById('uiDisplayLabel').innerText = t.displayLabel;
+        document.getElementById('textDisplay').placeholder = t.placeholder;
+        updatePauseLabel();
+
+        function updatePauseLabel() {
+            const val = parseFloat(document.getElementById('pause').value).toFixed(1);
+            document.getElementById('uiPauseLabel').innerHTML = `${t.pauseLabel} <span>${val}</span> ${t.unit}`;
+        }
+
+        // Налаштування для PDF.js
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+        let sentences = [];
+        let currentIndex = 0;
+        let isPlaying = false;
+        let timeoutId = null;
+
+        document.getElementById('pause').oninput = updatePauseLabel;
+
+        // Завантаження PDF
+        document.getElementById('pdfFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            document.getElementById('textDisplay').value = t.loading;
+            
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                const typedarray = new Uint8Array(ev.target.result);
+                
+                pdfjsLib.getDocument(typedarray).promise.then(async function(pdf) {
+                    let fullText = "";
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        const page = await pdf.getPage(i);
+                        const textContent = await page.getTextContent();
+                        const pageText = textContent.items.map(item => item.str).join(' ');
+                        fullText += pageText + " ";
+                    }
+                    
+                    // Розбиваємо на речення
+                    sentences = fullText.split(/(?<=[.!?])\s+/);
+                    sentences = sentences.map(s => s.trim()).filter(s => s.length > 1);
+                    
+                    currentIndex = 0;
+                    document.getElementById('textDisplay').value = t.loaded.replace('{n}', sentences.length);
+                }).catch(err => {
+                    document.getElementById('textDisplay').value = t.error;
+                });
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        // Оновлення вікна тексту (показує 5 речень)
+        function updateTextView() {
+            if (currentIndex >= sentences.length) {
+                document.getElementById('textDisplay').value = t.done;
+                return;
+            }
+
+            let viewText = "";
+            for (let i = 0; i < 5; i++) {
+                let targetIndex = currentIndex + i;
+                if (targetIndex < sentences.length) {
+                    if (i === 0) {
+                        viewText += "▶ " + sentences[targetIndex] + "\n\n"; // Поточне речення
+                    } else {
+                        viewText += "  " + sentences[targetIndex] + "\n\n"; // Наступні речення
+                    }
+                }
+            }
+            document.getElementById('textDisplay').value = viewText.trim();
+        }
+
+        // Функція читання
+        function speakNextSentence() {
+            if (!isPlaying || currentIndex >= sentences.length) {
+                isPlaying = false;
+                updateTextView();
+                return;
+            }
+
+            updateTextView();
+            const currentText = sentences[currentIndex];
+
+            const utterance = new SpeechSynthesisUtterance(currentText);
+            utterance.rate = 1.0; // Швидкість зафіксована на стандартній
+
+            utterance.onend = function() {
+                if (!isPlaying) return;
+                currentIndex++;
+                const pauseMs = parseFloat(document.getElementById('pause').value) * 1000;
+                timeoutId = setTimeout(speakNextSentence, pauseMs);
+            };
+
+            utterance.onerror = function(e) {
+                currentIndex++;
+                speakNextSentence();
+            };
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        document.getElementById('playBtn').addEventListener('click', function() {
+            if (sentences.length === 0) {
+                alert(t.alertFile);
+                return;
+            }
+            if (!isPlaying) {
+                isPlaying = true;
+                window.speechSynthesis.cancel();
+                clearTimeout(timeoutId);
+                speakNextSentence();
+            }
+        });
+
+        document.getElementById('stopBtn').addEventListener('click', function() {
+            isPlaying = false;
+            window.speechSynthesis.cancel();
+            clearTimeout(timeoutId);
+        });
+    </script>
+</body>
+</html>
