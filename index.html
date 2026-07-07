@@ -20,15 +20,15 @@
             padding: 25px;
             border-radius: 12px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.15);
-            margin-top: 20px;
+            margin-top: 10px;
         }
         .control-group {
-            margin-bottom: 20px;
+            margin-bottom: 15px;
         }
         label {
             font-weight: bold;
             display: block;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
         }
         input[type="range"] {
             width: 100%;
@@ -41,6 +41,7 @@
             border-radius: 6px;
             cursor: pointer;
             margin-right: 10px;
+            margin-top: 5px;
             transition: background 0.2s;
         }
         #playBtn { background-color: #2e7d32; color: white; }
@@ -49,7 +50,7 @@
         .text-container {
             width: 100%;
             height: 280px;
-            margin-top: 15px;
+            margin-top: 10px;
             padding: 15px;
             font-size: 16px;
             line-height: 1.8;
@@ -62,14 +63,18 @@
         
         .sentence-span {
             cursor: pointer;
-            transition: color 0.2s;
-            color: #4b5563;
+            transition: background-color 0.2s, color 0.2s;
+            color: #4b5563 !important;
             padding: 2px 4px;
             border-radius: 4px;
             display: inline;
         }
+        .sentence-span:hover {
+            background-color: rgba(37, 99, 235, 0.15);
+            color: #1d4ed8 !important;
+        }
         
-        /* Рухоме кольорове вікно */
+        /* Стилі для 5 рухомих кольорових рядків */
         .s-prev2 { color: #f87171 !important; opacity: 0.6; }
         .s-prev1 { color: #dc2626 !important; font-weight: 500; }
         .s-curr { 
@@ -82,9 +87,20 @@
         .s-next1 { color: #059669 !important; font-weight: 500; }
         .s-next2 { color: #34d399 !important; opacity: 0.6; }
 
-        /* Технічна панель діагностики */
+        /* Поле прямого введення тексту */
+        textarea.direct-input {
+            width: 100%;
+            height: 80px;
+            padding: 10px;
+            box-sizing: border-box;
+            border: 1px dashed #999;
+            border-radius: 6px;
+            resize: none;
+            font-size: 14px;
+        }
+
         .debug-panel {
-            margin-top: 20px;
+            margin-top: 15px;
             background: #27272a;
             color: #4ade80;
             padding: 12px;
@@ -92,16 +108,20 @@
             font-family: monospace;
             font-size: 13px;
         }
-        .debug-line { margin-bottom: 4px; }
-        .debug-err { color: #f87171; }
     </style>
 </head>
 <body>
 
     <div class="card">
         <div class="control-group">
-            <label id="uiUploadLabel">1. Upload PDF instruction:</label>
+            <label id="uiUploadLabel">1. Option A: Upload PDF:</label>
             <input type="file" id="pdfFile" accept="application/pdf">
+        </div>
+
+        <div class="control-group">
+            <label id="uiTextLabel">1. Option B: Or paste your text here:</label>
+            <textarea id="rawText" class="direct-input" placeholder="If PDF upload doesn't work on your phone, just paste text here..."></textarea>
+            <button id="loadTextBtn" style="padding: 6px 12px; font-size: 13px; background:#f3f4f6; color:#333; border:1px solid #ccc;">Apply Text</button>
         </div>
 
         <div class="control-group">
@@ -120,29 +140,34 @@
         </div>
 
         <div class="debug-panel">
-            <div class="debug-line">🔧 DIAGNOSTICS:</div>
-            <div class="debug-line">↳ Audio Engine: <span id="dbSpeech">Checking...</span></div>
-            <div class="debug-line">↳ System Voices Found: <span id="dbVoices">0</span></div>
-            <div class="debug-line">↳ Active Voice Language: <span id="dbLang">None</span></div>
-            <div class="debug-line debug-err">↳ Last System Error: <span id="dbError">None</span></div>
+            <div>🔧 DIAGNOSTICS:</div>
+            <div>↳ Loaded Sentences: <span id="dbCount">0</span></div>
+            <div>↳ Active Voice Language: <span id="dbLang">None</span></div>
+            <div style="color: #f87171;">↳ Last System Error: <span id="dbError">None</span></div>
         </div>
     </div>
 
     <script>
         const translations = {
             en: {
-                uploadLabel: "1. Upload PDF instruction:",
+                uploadLabel: "1. Option A: Upload PDF:",
+                textLabel: "1. Option B: Or paste text here:",
+                btnApply: "Apply Text",
                 pauseLabel: "2. Pause after period:",
                 unit: "sec", btnPlay: "▶ Start Reading", btnStop: "■ Stop",
                 displayLabel: "Text view (Click any sentence to play):", placeholder: "Text will appear here...",
-                loading: "Loading PDF...", error: "Error reading PDF.", done: "Completed!"
+                loading: "Processing PDF...", error: "Error reading PDF.", done: "Completed!",
+                alertNoText: "Please upload a PDF or paste some text first!"
             },
             uk: {
-                uploadLabel: "1. Завантажте PDF-інструкцію:",
+                uploadLabel: "1. Варіант А: Завантажте PDF:",
+                textLabel: "1. Варіант Б: Або просто вставте текст сюди:",
+                btnApply: "Застосувати текст",
                 pauseLabel: "2. Пауза після крапки:",
                 unit: "сек", btnPlay: "▶ Почати читання", btnStop: "■ Зупинити",
                 displayLabel: "Вікно тексту (Натисніть на речення для читання):", placeholder: "Тут відображатиметься текст...",
-                loading: "Завантаження PDF...", error: "Помилка читання PDF.", done: "Читання завершено!"
+                loading: "Обробка PDF...", error: "Помилка читання PDF.", done: "Читання завершено!",
+                alertNoText: "Будь ласка, спочатку завантажте файл або вставте текст!"
             }
         };
 
@@ -150,9 +175,12 @@
         const t = translations[userLang];
 
         document.getElementById('uiUploadLabel').innerText = t.uploadLabel;
+        document.getElementById('uiTextLabel').innerText = t.textLabel;
+        document.getElementById('loadTextBtn').innerText = t.btnApply;
         document.getElementById('playBtn').innerText = t.btnPlay;
         document.getElementById('stopBtn').innerText = t.btnStop;
         document.getElementById('uiDisplayLabel').innerText = t.displayLabel;
+        document.getElementById('rawText').placeholder = t.placeholder;
         document.getElementById('textDisplay').innerHTML = `<span style="color: #999;">${t.placeholder}</span>`;
         updatePauseLabel();
 
@@ -161,34 +189,16 @@
             document.getElementById('uiPauseLabel').innerHTML = `${t.pauseLabel} <span>${val}</span> ${t.unit}`;
         }
 
-        // Перевірка підтримки мовлення при старті
-        if ('speechSynthesis' in window) {
-            document.getElementById('dbSpeech').innerText = "✅ SUPPORTED";
-        } else {
-            document.getElementById('dbSpeech').innerText = "❌ NOT SUPPORTED BY BROWSER";
-        }
-
-        // Функція перерахунку доступних системних голосів
-        function loadVoices() {
-            const voices = window.speechSynthesis.getVoices();
-            document.getElementById('dbVoices').innerText = voices.length;
-            return voices;
-        }
-        loadVoices();
-        if (window.speechSynthesis.onvoiceschanged !== undefined) {
-            window.speechSynthesis.onvoiceschanged = loadVoices;
-        }
-
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
         let sentences = [];
         let currentIndex = 0;
         let isPlaying = false;
         let timeoutId = null;
-        let previousActiveIndices = [];
 
         document.getElementById('pause').oninput = updatePauseLabel;
 
+        // Варіант А: Обробка PDF
         document.getElementById('pdfFile').addEventListener('change', function(e) {
             const file = e.target.files[0];
             if (!file) return;
@@ -204,16 +214,29 @@
                         const textContent = await page.getTextContent();
                         fullText += textContent.items.map(item => item.str).join(' ') + " ";
                     }
-                    sentences = fullText.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(s => s.length > 1);
-                    currentIndex = 0;
-                    buildStaticDOM();
-                    updateTextView();
+                    parseAndLoadText(fullText);
                 }).catch(err => {
                     document.getElementById('textDisplay').innerHTML = `<span style="color: #c62828;">${t.error}</span>`;
                 });
             };
             reader.readAsArrayBuffer(file);
         });
+
+        // Варіант Б: Пряме введення тексту
+        document.getElementById('loadTextBtn').addEventListener('click', function() {
+            const txt = document.getElementById('rawText').value;
+            if(txt.trim().length > 0) {
+                parseAndLoadText(txt);
+            }
+        });
+
+        function parseAndLoadText(text) {
+            sentences = text.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(s => s.length > 1);
+            currentIndex = 0;
+            document.getElementById('dbCount').innerText = sentences.length;
+            buildStaticDOM();
+            updateTextView();
+        }
 
         function buildStaticDOM() {
             const container = document.getElementById('textDisplay');
@@ -224,36 +247,39 @@
             container.innerHTML = html;
         }
 
+        // Залізобетонна логіка кольорів (Виправлено для ПК)
         function updateTextView() {
             if (sentences.length === 0) return;
             const container = document.getElementById('textDisplay');
+            
             if (currentIndex >= sentences.length) {
                 container.innerHTML = `<div style="color: #2e7d32; font-weight: bold; text-align: center;">${t.done}</div>`;
                 return;
             }
 
-            previousActiveIndices.forEach(idx => {
-                const el = document.getElementById(`s-${idx}`);
-                if (el) el.className = "sentence-span";
+            // Очищаємо старі кольори у всього списку під нуль
+            const activeElements = container.querySelectorAll('.s-prev2, .s-prev1, .s-curr, .s-next1, .s-next2');
+            activeElements.forEach(el => {
+                el.classList.remove('s-prev2', 's-prev1', 's-curr', 's-next1', 's-next2');
             });
-            previousActiveIndices = [];
 
+            // Навішуємо нові класи кольорів
             const targets = {
-                's-prev2': currentIndex - 2, 's-prev1': currentIndex - 1,
+                's-prev2': currentIndex - 2,
+                's-prev1': currentIndex - 1,
                 's-curr':  currentIndex,
-                's-next1': currentIndex + 1, 's-next2': currentIndex + 2
+                's-next1': currentIndex + 1,
+                's-next2': currentIndex + 2
             };
 
             for (const [className, idx] of Object.entries(targets)) {
                 if (idx >= 0 && idx < sentences.length) {
                     const el = document.getElementById(`s-${idx}`);
-                    if (el) {
-                        el.className = `sentence-span ${className}`;
-                        previousActiveIndices.push(idx);
-                    }
+                    if (el) el.classList.add(className);
                 }
             }
 
+            // Автоскролл
             const currentElem = document.getElementById(`s-${currentIndex}`);
             if (currentElem) {
                 currentElem.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -280,11 +306,9 @@
 
             window.activeUtterance = new SpeechSynthesisUtterance(currentText);
             
-            // ПРИМУСОВИЙ ПІДБІР ПРАВИЛЬНОГО ГОЛОСУ ДЛЯ IFRAME
             const voices = window.speechSynthesis.getVoices();
             let matchingVoice = null;
             
-            // Шукаємо голос під мову тексту
             if (userLang === 'uk') {
                 matchingVoice = voices.find(v => v.lang.includes('uk') || v.lang.includes('UA'));
             } else {
@@ -293,12 +317,10 @@
             
             if (matchingVoice) {
                 window.activeUtterance.voice = matchingVoice;
-                document.getElementById('dbLang').innerText = matchingVoice.name + ` (${matchingVoice.lang})`;
+                document.getElementById('dbLang').innerText = matchingVoice.name;
             } else if (voices.length > 0) {
-                window.activeUtterance.voice = voices[0]; // Якщо укр голосу немає в системі Telegram, беремо хоч якийсь
-                document.getElementById('dbLang').innerText = "Default fallback: " + voices[0].name;
-            } else {
-                document.getElementById('dbLang').innerText = "No system voices accessible inside Telegram Frame";
+                window.activeUtterance.voice = voices[0];
+                document.getElementById('dbLang').innerText = "Fallback: " + voices[0].name;
             }
 
             window.activeUtterance.rate = 1.0;
@@ -312,21 +334,26 @@
             };
 
             window.activeUtterance.onerror = function(e) {
-                document.getElementById('dbError').innerText = e.error || "Unknown TTS Error";
+                document.getElementById('dbError').innerText = e.error || "Error";
                 if (!isPlaying) return;
                 currentIndex++;
                 speakNextSentence();
             };
 
-            // КРИТИЧНО ДЛЯ ХРОМУ В ТЕЛЕГРАМІ: активуємо аудіопотік через прямий виклик
             window.speechSynthesis.speak(window.activeUtterance);
         }
 
         document.getElementById('playBtn').addEventListener('click', function() {
-            if (sentences.length === 0) return;
+            if (sentences.length === 0) {
+                alert(t.alertNoText);
+                return;
+            }
             if (!isPlaying) {
                 isPlaying = true;
+                // Трюк активації звуку на телефонах
                 window.speechSynthesis.cancel();
+                window.speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+                
                 clearTimeout(timeoutId);
                 speakNextSentence();
             }
