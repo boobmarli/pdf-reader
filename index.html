@@ -7,11 +7,11 @@
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            /* Градієнт від білого до сірого з лівого верхнього в правий нижній кут */
+            /* Преміальний діагональний градієнт від білого до сірого */
             background: linear-gradient(135deg, #ffffff, #d3d3d3);
             color: #333;
             padding: 20px;
-            max-width: 600px;
+            max-width: 650px;
             margin: 0 auto;
             min-height: 100vh;
             box-sizing: border-box;
@@ -21,7 +21,7 @@
             padding: 25px;
             border-radius: 12px;
             box-shadow: 0 4px 15px rgba(0,0,0,0.15);
-            margin-top: 40px;
+            margin-top: 20px;
         }
         .control-group {
             margin-bottom: 20px;
@@ -58,14 +58,15 @@
         #stopBtn:hover {
             background-color: #b71c1c;
         }
+        
         /* Інтерактивне вікно відображення тексту */
         .text-container {
             width: 100%;
-            height: 260px;
+            height: 350px;
             margin-top: 15px;
             padding: 15px;
             font-size: 16px;
-            line-height: 1.7;
+            line-height: 1.8;
             border: 1px solid #ccc;
             border-radius: 8px;
             overflow-y: auto;
@@ -73,35 +74,33 @@
             background-color: #ffffff;
             box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
         }
+        
         /* Базовий стиль для кожного речення */
         .sentence-span {
             cursor: pointer;
-            transition: all 0.15s ease;
-            display: inline;
+            transition: color 0.2s, background-color 0.2s;
+            color: #4b5563; /* Звичайний нейтральний колір для всього тексту */
             padding: 2px 4px;
             border-radius: 4px;
+            display: inline;
         }
         .sentence-span:hover {
-            background-color: rgba(37, 99, 235, 0.15);
+            background-color: rgba(37, 99, 235, 0.1);
             color: #1d4ed8 !important;
         }
         
-        /* Стилізація 5 активних речень різних кольорів */
-        .s-prev2 { color: #b91c1c; opacity: 0.4; font-size: 14px; } /* 1-е: Тьмяне червоне */
-        .s-prev1 { color: #b91c1c; opacity: 0.8; font-size: 15px; } /* 2-е: Чітке червоне (минуле) */
+        /* Яскраве та чітке забарвлення рухомого вікна з 5 речень */
+        .s-prev2 { color: #f87171 !important; opacity: 0.6; } /* 1-е речення: Блідо-червоне */
+        .s-prev1 { color: #dc2626 !important; font-weight: 500; } /* 2-е речення: Чітке червоне (минуле) */
         .s-curr { 
-            color: #2563eb; 
+            color: #1d4ed8 !important; 
             font-weight: bold; 
             font-size: 18px; 
-            background-color: rgba(59, 130, 246, 0.15);
-            border-bottom: 2px solid #2563eb;
-        } /* 3-є: Яскраво-синій маркер (читається зараз) */
-        .s-next1 { color: #047857; font-weight: 500; font-size: 16px; } /* 4-е: Чітке зелене (наступне) */
-        .s-next2 { color: #047857; opacity: 0.5; font-size: 15px; } /* 5-е: Тьмяне зелене */
-
-        /* Речення, які знаходяться поза межами 5 кольорових рядків */
-        .s-far-past { color: #9ca3af; font-size: 14px; }
-        .s-far-future { color: #4b5563; font-size: 15px; }
+            background-color: #dbeafe !important; /* Фоновий маркер */
+            border-bottom: 2px solid #1d4ed8;
+        } /* 3-є речення: Читається зараз */
+        .s-next1 { color: #059669 !important; font-weight: 500; } /* 4-е речення: Чітке зелене (наступне) */
+        .s-next2 { color: #34d399 !important; opacity: 0.6; } /* 5-е речення: Блідо-зелене */
     </style>
 </head>
 <body>
@@ -129,7 +128,7 @@
     </div>
 
     <script>
-        // Локалізація (Англійська та Українська)
+        // Локалізація інтерфейсу
         const translations = {
             en: {
                 uploadLabel: "1. Upload PDF instruction:",
@@ -161,11 +160,9 @@
             }
         };
 
-        // Визначення мови браузера
         const userLang = navigator.language.startsWith('uk') ? 'uk' : 'en';
         const t = translations[userLang];
 
-        // Ініціалізація інтерфейсу
         document.getElementById('uiUploadLabel').innerText = t.uploadLabel;
         document.getElementById('playBtn').innerText = t.btnPlay;
         document.getElementById('stopBtn').innerText = t.btnStop;
@@ -178,17 +175,17 @@
             document.getElementById('uiPauseLabel').innerHTML = `${t.pauseLabel} <span>${val}</span> ${t.unit}`;
         }
 
-        // Налаштування бібліотеки PDF.js
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
 
         let sentences = [];
         let currentIndex = 0;
         let isPlaying = false;
         let timeoutId = null;
+        let previousActiveIndices = [];
 
         document.getElementById('pause').oninput = updatePauseLabel;
 
-        // Обробка завантаження файлу
+        // Завантаження PDF та первинний швидкий рендеринг тексту
         document.getElementById('pdfFile').addEventListener('change', function(e) {
             const file = e.target.files[0];
             if (!file) return;
@@ -208,11 +205,13 @@
                         fullText += pageText + " ";
                     }
                     
-                    // Розбиваємо текст на чисті речення
                     sentences = fullText.split(/(?<=[.!?])\s+/);
                     sentences = sentences.map(s => s.trim()).filter(s => s.length > 1);
                     
                     currentIndex = 0;
+                    
+                    // Генеруємо статичну структуру один раз (це прибирає лаги на ПК)
+                    buildStaticDOM();
                     updateTextView();
                     alert(t.loaded.replace('{n}', sentences.length));
                 }).catch(err => {
@@ -222,65 +221,69 @@
             reader.readAsArrayBuffer(file);
         });
 
-        // Побудова тексту у вигляді інлайн тегів із рухомим колірним вікном
-        function updateTextView() {
+        function buildStaticDOM() {
             const container = document.getElementById('textDisplay');
+            let html = "";
+            sentences.forEach((sentence, idx) => {
+                html += `<span id="s-${idx}" class="sentence-span" onclick="jumpToSentence(${idx})">${sentence}</span> `;
+            });
+            container.innerHTML = html;
+        }
+
+        // Швидке точкове оновлення 5 кольорових речень (вирішує проблему кольоровості)
+        function updateTextView() {
             if (sentences.length === 0) return;
 
+            const container = document.getElementById('textDisplay');
             if (currentIndex >= sentences.length) {
                 container.innerHTML = `<div style="color: #2e7d32; font-weight: bold; text-align: center;">${t.done}</div>`;
                 return;
             }
 
-            let html = "";
-            sentences.forEach((sentence, idx) => {
-                let className = "sentence-span ";
-                
-                // Визначаємо колірні класи для 5 речень навколо поточного (індекс 3 є центральним)
-                if (idx === currentIndex) {
-                    className += "s-curr"; // 3-є речення (поточне)
-                } else if (idx === currentIndex - 1) {
-                    className += "s-prev1"; // 2-е речення
-                } else if (idx === currentIndex - 2) {
-                    className += "s-prev2"; // 1-е речення
-                } else if (idx === currentIndex + 1) {
-                    className += "s-next1"; // 4-е речення
-                } else if (idx === currentIndex + 2) {
-                    className += "s-next2"; // 5-е речення
-                } else if (idx < currentIndex - 2) {
-                    className += "s-far-past";
-                } else {
-                    className += "s-far-future";
-                }
-
-                html += `<span class="${className}" onclick="jumpToSentence(${idx})">${sentence}</span> `;
+            // Очищаємо класи ТІЛЬКИ у попередніх активних елементів (супер-швидкість)
+            previousActiveIndices.forEach(idx => {
+                const el = document.getElementById(`s-${idx}`);
+                if (el) el.className = "sentence-span";
             });
+            previousActiveIndices = [];
 
-            container.innerHTML = html;
+            // Калібруємо колірне вікно з 5 кроків
+            const targets = {
+                's-prev2': currentIndex - 2,
+                's-prev1': currentIndex - 1,
+                's-curr':  currentIndex,
+                's-next1': currentIndex + 1,
+                's-next2': currentIndex + 2
+            };
 
-            // М'який автоматичний скролл до речення, яке зараз читається
-            const currentElem = container.querySelector('.s-curr');
+            for (const [className, idx] of Object.entries(targets)) {
+                if (idx >= 0 && idx < sentences.length) {
+                    const el = document.getElementById(`s-${idx}`);
+                    if (el) {
+                        el.className = `sentence-span ${className}`;
+                        previousActiveIndices.push(idx);
+                    }
+                }
+            }
+
+            // Автоматичний плавний скролл поточного речення в центр екрана
+            const currentElem = document.getElementById(`s-${currentIndex}`);
             if (currentElem) {
                 currentElem.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
         }
 
-        // Функція переходу на будь-яке речення по кліку
+        // Клік по будь-якому реченню для миттєвого читання (Дія користувача)
         window.jumpToSentence = function(index) {
             currentIndex = index;
-            if (isPlaying) {
-                window.speechSynthesis.cancel();
-                clearTimeout(timeoutId);
-                speakNextSentence();
-            } else {
-                isPlaying = true;
-                window.speechSynthesis.cancel();
-                clearTimeout(timeoutId);
-                speakNextSentence();
-            }
+            // У кліку користувача скасовувати чергу МОЖНА — це дозволено політикою безпеки телефонів
+            window.speechSynthesis.cancel();
+            clearTimeout(timeoutId);
+            isPlaying = true;
+            speakNextSentence();
         };
 
-        // Стабільна функція мовлення для смартфонів
+        // Стабільна робота черги мовлення без втрати токена активації на телефонах
         function speakNextSentence() {
             if (!isPlaying || currentIndex >= sentences.length) {
                 isPlaying = false;
@@ -291,7 +294,7 @@
             updateTextView();
             const currentText = sentences[currentIndex];
 
-            // Важливо для iOS/Android: створюємо об'єкт у вікні window, захищаючи від сміттєзбірника
+            // Прив'язка до вікна window захищає звуковий об'єкт від мобільного сміттєзбірника
             window.activeUtterance = new SpeechSynthesisUtterance(currentText);
             window.activeUtterance.rate = 1.0;
 
@@ -300,7 +303,9 @@
                 currentIndex++;
                 
                 const pauseMs = parseFloat(document.getElementById('pause').value) * 1000;
-                // Безпечний запуск наступного треку для мобільних додатків
+                
+                // КРИТИЧНО ДЛЯ МОБІЛЬНИХ: Всередині автоматичного циклу НЕ МОЖНА викликати speechSynthesis.cancel().
+                // Тільки таймер і новий .speak(). Тоді WebView тримає канал відкритим.
                 clearTimeout(timeoutId);
                 timeoutId = setTimeout(speakNextSentence, pauseMs);
             };
@@ -311,12 +316,10 @@
                 speakNextSentence();
             };
 
-            // Обов'язкове скидання черги перед викликом на телефонах
-            window.speechSynthesis.cancel();
             window.speechSynthesis.speak(window.activeUtterance);
         }
 
-        // Кнопка "Почати"
+        // Кнопка "Почати читання"
         document.getElementById('playBtn').addEventListener('click', function() {
             if (sentences.length === 0) {
                 alert(t.alertFile);
@@ -324,6 +327,7 @@
             }
             if (!isPlaying) {
                 isPlaying = true;
+                window.speechSynthesis.cancel(); // Прямий клік — знімаємо блокування безпеки
                 clearTimeout(timeoutId);
                 speakNextSentence();
             }
