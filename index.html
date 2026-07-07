@@ -22,93 +22,43 @@
             box-shadow: 0 4px 15px rgba(0,0,0,0.15);
             margin-top: 10px;
         }
-        .control-group {
-            margin-bottom: 15px;
-        }
-        label {
-            font-weight: bold;
-            display: block;
-            margin-bottom: 6px;
-        }
-        input[type="range"] {
-            width: 100%;
-        }
+        .control-group { margin-bottom: 15px; }
+        label { font-weight: bold; display: block; margin-bottom: 6px; }
+        input[type="range"] { width: 100%; }
         button {
-            padding: 12px 24px;
-            font-size: 16px;
-            font-weight: bold;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            margin-right: 10px;
-            margin-top: 5px;
-            transition: background 0.2s;
+            padding: 12px 24px; font-size: 16px; font-weight: bold;
+            border: none; border-radius: 6px; cursor: pointer;
+            margin-right: 10px; margin-top: 5px; transition: background 0.2s;
         }
         #playBtn { background-color: #2e7d32; color: white; }
         #stopBtn { background-color: #c62828; color: white; }
         
         .text-container {
-            width: 100%;
-            height: 280px;
-            margin-top: 10px;
-            padding: 15px;
-            font-size: 16px;
-            line-height: 1.8;
-            border: 1px solid #ccc;
-            border-radius: 8px;
-            overflow-y: auto;
-            box-sizing: border-box;
-            background-color: #ffffff;
+            width: 100%; height: 280px; margin-top: 10px; padding: 15px;
+            font-size: 16px; line-height: 1.8; border: 1px solid #ccc;
+            border-radius: 8px; overflow-y: auto; box-sizing: border-box; background-color: #ffffff;
         }
         
         .sentence-span {
-            cursor: pointer;
-            transition: background-color 0.2s, color 0.2s;
-            color: #4b5563 !important;
-            padding: 2px 4px;
-            border-radius: 4px;
-            display: inline;
-        }
-        .sentence-span:hover {
-            background-color: rgba(37, 99, 235, 0.15);
-            color: #1d4ed8 !important;
+            cursor: pointer; transition: background-color 0.2s, color 0.2s;
+            color: #4b5563 !important; padding: 2px 4px; border-radius: 4px; display: inline;
         }
         
-        /* Стилі для 5 рухомих кольорових рядків */
+        /* 5 рухомих кольорових рядків */
         .s-prev2 { color: #f87171 !important; opacity: 0.6; }
         .s-prev1 { color: #dc2626 !important; font-weight: 500; }
         .s-curr { 
-            color: #1d4ed8 !important; 
-            font-weight: bold; 
-            font-size: 18px; 
-            background-color: #dbeafe !important;
-            border-bottom: 2px solid #1d4ed8;
+            color: #1d4ed8 !important; font-weight: bold; font-size: 18px; 
+            background-color: #dbeafe !important; border-bottom: 2px solid #1d4ed8;
         }
         .s-next1 { color: #059669 !important; font-weight: 500; }
         .s-next2 { color: #34d399 !important; opacity: 0.6; }
 
-        /* Поле прямого введення тексту */
         textarea.direct-input {
-            width: 100%;
-            height: 80px;
-            padding: 10px;
-            box-sizing: border-box;
-            border: 1px dashed #999;
-            border-radius: 6px;
-            resize: none;
-            font-size: 14px;
+            width: 100%; height: 70px; padding: 10px; box-sizing: border-box;
+            border: 1px dashed #999; border-radius: 6px; resize: none; font-size: 14px;
         }
-
-        .debug-panel {
-            margin-top: 15px;
-            background: #27272a;
-            color: #4ade80;
-            padding: 12px;
-            border-radius: 6px;
-            font-family: monospace;
-            font-size: 13px;
-        }
-    </style>
+    </script>
 </head>
 <body>
 
@@ -119,8 +69,8 @@
         </div>
 
         <div class="control-group">
-            <label id="uiTextLabel">1. Option B: Or paste your text here:</label>
-            <textarea id="rawText" class="direct-input" placeholder="If PDF upload doesn't work on your phone, just paste text here..."></textarea>
+            <label id="uiTextLabel">1. Option B: Or paste text here:</label>
+            <textarea id="rawText" class="direct-input" placeholder="Paste your instruction text here..."></textarea>
             <button id="loadTextBtn" style="padding: 6px 12px; font-size: 13px; background:#f3f4f6; color:#333; border:1px solid #ccc;">Apply Text</button>
         </div>
 
@@ -138,35 +88,22 @@
         <div id="textDisplay" class="text-container">
             <span style="color: #999;">Text will appear here...</span>
         </div>
-
-        <div class="debug-panel">
-            <div>🔧 DIAGNOSTICS:</div>
-            <div>↳ Loaded Sentences: <span id="dbCount">0</span></div>
-            <div>↳ Active Voice Language: <span id="dbLang">None</span></div>
-            <div style="color: #f87171;">↳ Last System Error: <span id="dbError">None</span></div>
-        </div>
     </div>
 
     <script>
         const translations = {
             en: {
-                uploadLabel: "1. Option A: Upload PDF:",
-                textLabel: "1. Option B: Or paste text here:",
-                btnApply: "Apply Text",
-                pauseLabel: "2. Pause after period:",
-                unit: "sec", btnPlay: "▶ Start Reading", btnStop: "■ Stop",
-                displayLabel: "Text view (Click any sentence to play):", placeholder: "Text will appear here...",
-                loading: "Processing PDF...", error: "Error reading PDF.", done: "Completed!",
-                alertNoText: "Please upload a PDF or paste some text first!"
+                uploadLabel: "1. Option A: Upload PDF:", textLabel: "1. Option B: Or paste text here:",
+                btnApply: "Apply Text", pauseLabel: "2. Pause after period:", unit: "sec", 
+                btnPlay: "▶ Start Reading", btnStop: "■ Stop", displayLabel: "Text view:", 
+                placeholder: "Text will appear here...", loading: "Processing PDF...", done: "Completed!",
+                alertNoText: "Please upload a PDF or paste text first!"
             },
             uk: {
-                uploadLabel: "1. Варіант А: Завантажте PDF:",
-                textLabel: "1. Варіант Б: Або просто вставте текст сюди:",
-                btnApply: "Застосувати текст",
-                pauseLabel: "2. Пауза після крапки:",
-                unit: "сек", btnPlay: "▶ Почати читання", btnStop: "■ Зупинити",
-                displayLabel: "Вікно тексту (Натисніть на речення для читання):", placeholder: "Тут відображатиметься текст...",
-                loading: "Обробка PDF...", error: "Помилка читання PDF.", done: "Читання завершено!",
+                uploadLabel: "1. Варіант А: Завантажте PDF:", textLabel: "1. Варіант Б: Або вставте текст сюди:",
+                btnApply: "Застосувати текст", pauseLabel: "2. Пауза після крапки:", unit: "сек", 
+                btnPlay: "▶ Почати читання", btnStop: "■ Зупинити", displayLabel: "Вікно тексту (клікніть на речення):", 
+                placeholder: "Тут відображатиметься текст...", loading: "Обробка PDF...", done: "Читання завершено!",
                 alertNoText: "Будь ласка, спочатку завантажте файл або вставте текст!"
             }
         };
@@ -198,7 +135,6 @@
 
         document.getElementById('pause').oninput = updatePauseLabel;
 
-        // Варіант А: Обробка PDF
         document.getElementById('pdfFile').addEventListener('change', function(e) {
             const file = e.target.files[0];
             if (!file) return;
@@ -215,25 +151,21 @@
                         fullText += textContent.items.map(item => item.str).join(' ') + " ";
                     }
                     parseAndLoadText(fullText);
-                }).catch(err => {
+                }).catch(() => {
                     document.getElementById('textDisplay').innerHTML = `<span style="color: #c62828;">${t.error}</span>`;
                 });
             };
             reader.readAsArrayBuffer(file);
         });
 
-        // Варіант Б: Пряме введення тексту
         document.getElementById('loadTextBtn').addEventListener('click', function() {
             const txt = document.getElementById('rawText').value;
-            if(txt.trim().length > 0) {
-                parseAndLoadText(txt);
-            }
+            if(txt.trim().length > 0) parseAndLoadText(txt);
         });
 
         function parseAndLoadText(text) {
             sentences = text.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(s => s.length > 1);
             currentIndex = 0;
-            document.getElementById('dbCount').innerText = sentences.length;
             buildStaticDOM();
             updateTextView();
         }
@@ -247,7 +179,6 @@
             container.innerHTML = html;
         }
 
-        // Залізобетонна логіка кольорів (Виправлено для ПК)
         function updateTextView() {
             if (sentences.length === 0) return;
             const container = document.getElementById('textDisplay');
@@ -257,19 +188,13 @@
                 return;
             }
 
-            // Очищаємо старі кольори у всього списку під нуль
             const activeElements = container.querySelectorAll('.s-prev2, .s-prev1, .s-curr, .s-next1, .s-next2');
-            activeElements.forEach(el => {
-                el.classList.remove('s-prev2', 's-prev1', 's-curr', 's-next1', 's-next2');
-            });
+            activeElements.forEach(el => el.classList.remove('s-prev2', 's-prev1', 's-curr', 's-next1', 's-next2'));
 
-            // Навішуємо нові класи кольорів
             const targets = {
-                's-prev2': currentIndex - 2,
-                's-prev1': currentIndex - 1,
+                's-prev2': currentIndex - 2, 's-prev1': currentIndex - 1,
                 's-curr':  currentIndex,
-                's-next1': currentIndex + 1,
-                's-next2': currentIndex + 2
+                's-next1': currentIndex + 1, 's-next2': currentIndex + 2
             };
 
             for (const [className, idx] of Object.entries(targets)) {
@@ -279,15 +204,31 @@
                 }
             }
 
-            // Автоскролл
             const currentElem = document.getElementById(`s-${currentIndex}`);
             if (currentElem) {
                 currentElem.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
         }
 
+        // Хак: примусове розблокування аудіо-мікшера Android електронним звуком
+        function forceWakeAudioHardware() {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                const ctx = new AudioContext();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                gain.gain.setValueAtTime(0.001, ctx.currentTime); // майже беззвучний пік
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.01);
+            } catch(e) { console.log(e); }
+        }
+
         window.jumpToSentence = function(index) {
             currentIndex = index;
+            forceWakeAudioHardware();
             window.speechSynthesis.cancel();
             clearTimeout(timeoutId);
             isPlaying = true;
@@ -306,23 +247,10 @@
 
             window.activeUtterance = new SpeechSynthesisUtterance(currentText);
             
-            const voices = window.speechSynthesis.getVoices();
-            let matchingVoice = null;
-            
-            if (userLang === 'uk') {
-                matchingVoice = voices.find(v => v.lang.includes('uk') || v.lang.includes('UA'));
-            } else {
-                matchingVoice = voices.find(v => v.lang.includes('en'));
-            }
-            
-            if (matchingVoice) {
-                window.activeUtterance.voice = matchingVoice;
-                document.getElementById('dbLang').innerText = matchingVoice.name;
-            } else if (voices.length > 0) {
-                window.activeUtterance.voice = voices[0];
-                document.getElementById('dbLang').innerText = "Fallback: " + voices[0].name;
-            }
-
+            // АНДРОЇД ХАК: Жорстко прописуємо текстові коди мов замість вибору об'єктів
+            window.activeUtterance.lang = (userLang === 'uk') ? 'uk-UA' : 'en-US';
+            window.activeUtterance.volume = 1.0; // Примусовий максимум гучності
+            window.activeUtterance.pitch = 1.0;
             window.activeUtterance.rate = 1.0;
 
             window.activeUtterance.onend = function() {
@@ -333,8 +261,7 @@
                 timeoutId = setTimeout(speakNextSentence, pauseMs);
             };
 
-            window.activeUtterance.onerror = function(e) {
-                document.getElementById('dbError').innerText = e.error || "Error";
+            window.activeUtterance.onerror = function() {
                 if (!isPlaying) return;
                 currentIndex++;
                 speakNextSentence();
@@ -350,10 +277,8 @@
             }
             if (!isPlaying) {
                 isPlaying = true;
-                // Трюк активації звуку на телефонах
+                forceWakeAudioHardware();
                 window.speechSynthesis.cancel();
-                window.speechSynthesis.speak(new SpeechSynthesisUtterance(''));
-                
                 clearTimeout(timeoutId);
                 speakNextSentence();
             }
